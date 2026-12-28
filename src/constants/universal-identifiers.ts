@@ -1,0 +1,12 @@
+export const APP_DISPLAY_NAME = "Tochka";
+export const APP_DESCRIPTION =
+  "Check an invoice against booked RUB receipts in your own bank statement.";
+export const APPLICATION_UNIVERSAL_IDENTIFIER = "cfc4adee-3d79-4394-990d-e507d43470a3";
+export const DEFAULT_ROLE_UNIVERSAL_IDENTIFIER = "72ebc041-bbfa-443c-b4bf-44f0857e25a6";
+export const MAIN_PAGE_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER =
+  "9326c4a3-058e-40b2-90df-be8c9ad2655a";
+export const MAIN_PAGE_LAYOUT_UNIVERSAL_IDENTIFIER = "d2685396-0bee-4205-a17a-f10f177c9629";
+export const MAIN_PAGE_LAYOUT_TAB_UNIVERSAL_IDENTIFIER = "d321c1b1-f56d-4955-b76f-650b1c77623f";
+export const MAIN_PAGE_WIDGET_UNIVERSAL_IDENTIFIER = "91a6d1fb-4d7b-4efb-8d3f-e2eb03c5f03a";
+export const MAIN_PAGE_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER =
+  "f963f7ce-414a-43d4-80e0-4c59f9d3ff81";

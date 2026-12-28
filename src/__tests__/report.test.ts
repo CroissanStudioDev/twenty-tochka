@@ -103,3 +103,41 @@ it("does not echo upstream errors", async () => {
   mock.mockRejectedValueOnce(new Error("private-fixture"));
   expect(JSON.stringify(await report(input))).not.toContain("private-fixture");
 });
+
+it("checks payer without returning taxpayer details", async () => {
+  const payerInn = "1234567890";
+  readyWithPayer();
+  function readyWithPayer() {
+    mock
+      .mockResolvedValueOnce(
+        Response.json({ Data: { Statement: { accountId: account, statementId: "S" } } }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          Data: {
+            Statement: [{ ...statement, Transaction: [{ ...tx, DebtorParty: { inn: payerInn } }] }],
+          },
+          Meta: { totalPages: 1 },
+        }),
+      );
+  }
+  const result = await report({ ...input, payerInn });
+  expect(result.result).toMatchObject({ payerChecked: true, received: 17050 });
+  expect(JSON.stringify(result)).not.toContain(payerInn);
+  expect(JSON.stringify(mock.mock.calls)).not.toContain(payerInn);
+});
+it.each([{}, { inn: "9876543210" }])("excludes unverified payer %j", (DebtorParty) => {
+  expect(
+    reconcile(
+      { ...statement, Transaction: [{ ...tx, DebtorParty }] },
+      "001",
+      input.issued,
+      17050,
+      "1234567890",
+    ),
+  ).toMatchObject({ received: 0, review: 1, matches: [] });
+});
+it("rejects partial taxpayer ID before bank access", async () => {
+  expect((await report({ ...input, payerInn: "123" })).error).toBeTruthy();
+  expect(mock).not.toHaveBeenCalled();
+});

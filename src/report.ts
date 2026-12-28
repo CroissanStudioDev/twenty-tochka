@@ -1,4 +1,4 @@
-import { fail, getBody, obj } from "./common";
+import { fail, getBody, obj, optionalFilter } from "./common";
 
 const dayMs = 86400000;
 const day = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -16,7 +16,13 @@ const minor = (v: unknown) => {
 const sum = (a: number, b: number) => (Number.isSafeInteger(a + b) ? a + b : fail());
 const id = (s: unknown) => (typeof s === "string" && s.trim() !== "" ? s : fail());
 
-export const reconcile = (raw: unknown, number: string, issued: string, expected: number) => {
+export const reconcile = (
+  raw: unknown,
+  number: string,
+  issued: string,
+  expected: number,
+  payerInn = "",
+) => {
   const s = obj(raw);
   let balance = minor(s.startDateBalance);
   const list = s.Transaction ?? [];
@@ -74,6 +80,10 @@ export const reconcile = (raw: unknown, number: string, issued: string, expected
       other++;
       continue;
     }
+    if (payerInn && (!t.DebtorParty || obj(t.DebtorParty).inn !== payerInn)) {
+      review++;
+      continue;
+    }
     if (date < issued) {
       review++;
       continue;
@@ -91,9 +101,10 @@ export const report = async (body: unknown) => {
   if (!token || !account || !/^407\d{17}\/\d{9}$/u.test(account))
     return { error: "Укажите личный ключ и счёт компании в настройках приложения." };
   const end = day(Date.now() + 10800000);
-  let number: string, issued: string, start: string, expected: number;
+  let payerInn: string, number: string, issued: string, start: string, expected: number;
   try {
     const b = obj(body);
+    payerInn = optionalFilter(b.payerInn);
     number = id(b.number).trim().toUpperCase();
     issued = id(b.issued);
     start = id(b.start);
@@ -110,7 +121,7 @@ export const report = async (body: unknown) => {
       fail();
   } catch {
     return {
-      error: "Проверьте номер, даты и сумму. Период до сегодняшнего дня — не более 31 дня.",
+      error: "Проверьте ИНН, номер, даты и сумму. Период до сегодняшнего дня — не более 31 дня.",
     };
   }
   const bounds = { accountId: account, startDateTime: start, endDateTime: end };
@@ -146,7 +157,14 @@ export const report = async (body: unknown) => {
         return fail();
       if (s.status === "Ready") {
         if (obj(response.Meta).totalPages !== 1) return fail();
-        return { result: { start, end, ...reconcile(s, number, issued, expected) } };
+        return {
+          result: {
+            start,
+            end,
+            payerChecked: !!payerInn,
+            ...reconcile(s, number, issued, expected, payerInn),
+          },
+        };
       }
       if (s.status !== "Created" && s.status !== "Processing") return fail();
     }

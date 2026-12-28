@@ -1,4 +1,4 @@
-import { obj, fail } from "./common";
+import { obj, fail, optionalFilter } from "./common";
 export const readDeal = (raw: unknown, id: string) => {
   const row = obj(obj(obj(raw).data).opportunity);
   if (row.id !== id) return fail();
@@ -19,5 +19,5 @@ export const readDeal = (raw: unknown, id: string) => {
     Number(amount.replace(",", ".")) <= 0
   )
     return fail();
-  return { number, issued, amount };
+  return { payerInn: optionalFilter(row.tochkaPayerInn), number, issued, amount };
 };

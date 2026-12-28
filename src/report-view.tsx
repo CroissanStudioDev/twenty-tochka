@@ -11,7 +11,10 @@ const money = (n: number, currency: string) =>
 const loadDeal = (dealId: string) =>
   new RestApiClient()
     .get<unknown>("/rest/opportunities/" + dealId, {
-      query: { fields: "id,tochkaInvoiceNumber,tochkaInvoiceDate,tochkaInvoiceRub", depth: 0 },
+      query: {
+        fields: "id,tochkaInvoiceNumber,tochkaInvoiceDate,tochkaInvoiceRub,tochkaPayerInn",
+        depth: 0,
+      },
     })
     .then((raw) => readDeal(raw, dealId));
 export const DealWidget = () => {
@@ -26,6 +29,7 @@ export const ReportView = ({ dealId }: { dealId?: string }) => {
   const [form, setForm] = useState({
     number: "",
     issued: "",
+    payerInn: "",
     amount: "",
     start: new Date(Date.now() + 10800000 - 6 * 86400000).toISOString().slice(0, 10),
   });
@@ -61,7 +65,9 @@ export const ReportView = ({ dealId }: { dealId?: string }) => {
   if (status === "error")
     return (
       <div>
-        <p role="alert">Заполните номер, дату и сумму счёта в сделке и проверьте доступ к полям.</p>
+        <p role="alert">
+          Проверьте ИНН, номер, дату и сумму счёта в сделке и проверьте доступ к полям.
+        </p>
         <MainButton onClick={() => reload((v) => v + 1)}>Повторить</MainButton>
       </div>
     );
@@ -74,6 +80,7 @@ export const ReportView = ({ dealId }: { dealId?: string }) => {
       if (dealId) {
         const live = await loadDeal(dealId);
         if (
+          live.payerInn !== form.payerInn ||
           live.number !== form.number ||
           live.amount !== form.amount ||
           live.issued !== form.issued
@@ -153,6 +160,13 @@ export const ReportView = ({ dealId }: { dealId?: string }) => {
           disabled={loading || !!dealId}
           onValueChange={(v) => change({ amount: v })}
         />
+        {dealId && (
+          <p>
+            {form.payerInn
+              ? "Сверяем ИНН плательщика из сделки."
+              : "ИНН отсутствует. Проверьте плательщика вручную."}
+          </p>
+        )}
         <TextInput
           label="Начало выписки · ГГГГ-ММ-ДД"
           value={form.start}
@@ -197,7 +211,9 @@ export const ReportView = ({ dealId }: { dealId?: string }) => {
                 Другие счета · {r.other} &nbsp; Требуют разбора · {r.review}
               </p>
               <small>
-                Только кандидаты за указанные даты. ИНН не проверялся. Проводки не создаются.
+                Только кандидаты за указанные даты.{" "}
+                {r.payerChecked ? "Применён фильтр по ИНН плательщика." : "ИНН не проверялся."}{" "}
+                Проводки не создаются.
               </small>
             </section>
           )}

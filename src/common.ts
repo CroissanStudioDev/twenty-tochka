@@ -1,6 +1,11 @@
 export const fail = (): never => {
   throw new Error("Invalid response");
 };
+export const optionalFilter = (value: unknown) => {
+  if (value === undefined || value === null || value === "") return "";
+  if (typeof value !== "string" || !/^\d{10}(?:\d{2})?$/u.test(value)) return fail();
+  return value;
+};
 export const obj = (x: unknown): Record<string, unknown> => {
   if (!x || typeof x !== "object" || Array.isArray(x)) return fail();
   return Object.fromEntries(Object.entries(x));

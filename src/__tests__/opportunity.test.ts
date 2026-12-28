@@ -8,6 +8,7 @@ const fields = {
 };
 it("extracts only report fields", () =>
   expect(readDeal(record({ ...fields, name: "private" }), "current")).toEqual({
+    payerInn: "",
     number: "001",
     issued: "2026-01-02",
     amount: "150,25",
@@ -22,3 +23,5 @@ it.each([
 ])("rejects invalid metadata %j", (patch) =>
   expect(() => readDeal(record({ ...fields, ...patch }), "current")).toThrow(),
 );
+it("rejects malformed optional filters instead of broadening the report", () =>
+  expect(() => readDeal(record({ ...fields, tochkaPayerInn: "bad" }), "current")).toThrow());
